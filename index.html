@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مستشار الديون الذكي</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; }
+        body { background-color: #f4f6f9; color: #333; padding: 15px; }
+        .container { max-width: 600px; margin: 0 auto; }
+        h2, h3 { text-align: center; color: #2c3e50; margin-bottom: 15px; }
+        
+        /* لوحة الإحصائيات */
+        .stats-card { background: linear-gradient(135deg, #2c3e50, #3498db); color: white; padding: 15px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); display: flex; justify-content: space-around; text-align: center; }
+        .stat-box h4 { font-size: 14px; opacity: 0.9; }
+        .stat-box p { font-size: 20px; font-weight: bold; margin-top: 5px; }
+
+        /* التنبيهات الأسبوعية */
+        .alerts-section { background: #fff3cd; border-right: 5px solid #ffc107; padding: 10px; border-radius: 5px; margin-bottom: 20px; display: none; }
+        .alerts-section h4 { color: #856404; margin-bottom: 5px; }
+        .alert-item { font-size: 14px; color: #533f03; background: rgba(255,255,255,0.5); padding: 5px; margin-top: 5px; border-radius: 3px; }
+
+        /* الروابط والنماذج */
+        .card { background: white; padding: 15px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 14px; color: #555; }
+        .form-control { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; font-size: 15px; }
+        .btn { width: 100%; padding: 12px; border: none; border-radius: 5px; font-weight: bold; font-size: 16px; cursor: pointer; transition: 0.2s; }
+        .btn-primary { background-color: #27ae60; color: white; }
+        .btn-primary:hover { background-color: #219653; }
+        .btn-success { background-color: #3498db; color: white; padding: 5px 10px; width: auto; font-size: 13px; }
+        .btn-danger { background-color: #c0392b; color: white; padding: 5px 10px; width: auto; font-size: 13px; margin-right: 5px; }
+
+        /* كشف العملاء */
+        .customer-item { background: white; padding: 15px; border-radius: 8px; margin-bottom: 10px; border-right: 5px solid #3498db; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+        .customer-header { display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 16px; color: #2c3e50; border-bottom: 1px solid #eee; padding-bottom: 5px; }
+        .customer-body { margin-top: 10px; font-size: 14px; color: #666; display: flex; flex-wrap: wrap; justify-content: space-between; }
+        .info-block { margin-bottom: 5px; width: 48%; }
+        .customer-actions { margin-top: 10px; text-align: left; }
+        .badge { background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-size: 12px; font-weight: bold; color: #4a5568; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>دفتر حسابات العملاء والديون</h2>
+
+    <div class="stats-card">
+        <div class="stat-box">
+            <h4>إجمالي المديونية المتبقية</h4>
+            <p id="total-debts">0 ج.م</p>
+        </div>
+        <div class="stat-box">
+            <h4>إجمالي ما تم تحصيله</h4>
+            <p id="total-collected">0 ج.م</p>
+        </div>
+    </div>
+
+    <div class="alerts-section" id="alerts-panel">
+        <h4>⚠️ دفعات تستحق التحصيل اليوم:</h4>
+        <div id="alerts-list"></div>
+    </div>
+
+    <div class="card">
+        <h3>تسجيل عميل ومديونية جديدة</h3>
+        <div class="form-group">
+            <label>اسم العميل:</label>
+            <input type="text" id="cust-name" class="form-control" placeholder="اكتب اسم العميل الثلاثي">
+        </div>
+        <div class="form-group">
+            <label>إجمالي المبلغ (الدين الأول):</label>
+            <input type="number" id="cust-total" class="form-control" placeholder="مثال: 5000">
+        </div>
+        <div class="form-group">
+            <label>عدد الدفعات الكلي:</label>
+            <input type="number" id="cust-installments" class="form-control" placeholder="مثال: 10 أسابيع">
+        </div>
+        <div class="form-group">
+            <label>يوم التحصيل الأسبوعي:</label>
+            <select id="cust-day" class="form-control">
+                <option value="السبت">السبت</option>
+                <option value="الأحد">الأحد</option>
+                <option value="الإثنين">الإثنين</option>
+                <option value="الثلاثاء">الثلاثاء</option>
+                <option value="الأربعاء">الأربعاء</option>
+                <option value="الخميس">الخميس</option>
+                <option value="الجمعة">الجمعة</option>
+            </select>
+        </div>
+        <button class="btn btn-primary" onclick="addCustomer()">حفظ العميل والبيانات</button>
+    </div>
+
+    <h3>كشف حساب العملاء الحاليين</h3>
+    <div id="customers-list"></div>
+</div>
+
+<script>
+    // مصفوفة حفظ البيانات، تقرأ تلقائياً من ذاكرة الموبايل
+    let customers = JSON.parse(localStorage.getItem('my_debts_data')) || [];
+
+    // أسماء أيام الأسبوع لمطابقتها مع تاريخ اليوم
+    const daysOfWeek = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+
+    function addCustomer() {
+        const name = document.getElementById('cust-name').value.trim();
+        const total = parseFloat(document.getElementById('cust-total').value);
+        const installments = parseInt(document.getElementById('cust-installments').value);
+        const day = document.getElementById('cust-day').value;
+
+        if (!name || isNaN(total) || isNaN(installments) || installments <= 0) {
+            alert('برجاء ملء جميع الخانات بشكل صحيح واختيار عدد الدفعات');
+            return;
+        }
+
+        const installmentAmount = Math.round((total / installments) * 100) / 100;
+
+        const newCustomer = {
+            id: Date.now(),
+            name: name,
+            totalDebt: total,
+            remainingDebt: total,
+            collectedAmount: 0,
+            totalInstallments: installments,
+            remainingInstallments: installments,
+            collectionDay: day,
+            installmentValue: installmentAmount
+        };
+
+        customers.push(newCustomer);
+        saveAndRefresh();
+
+        // مسح الخانات بعد الحفظ
+        document.getElementById('cust-name').value = '';
+        document.getElementById('cust-total').value = '';
+        document.getElementById('cust-installments').value = '';
+    }
+
+    function collectInstallment(id) {
+        const cust = customers.find(c => c.id === id);
+        if (cust && cust.remainingInstallments > 0) {
+            let amountToCollect = cust.installmentValue;
+            
+            // لو دي آخر دفعة، نأخذ الباقي بالضبط منعاً لكسور الحسابات
+            if (cust.remainingInstallments === 1) {
+                amountToCollect = cust.remainingDebt;
+            }
+
+            cust.remainingDebt -= amountToCollect;
+            cust.collectedAmount += amountToCollect;
+            cust.remainingInstallments -= 1;
+
+            saveAndRefresh();
+        } else {
+            alert('هذا العميل قام بسداد جميع الدفعات المستحقة!');
+        }
+    }
+
+    function deleteCustomer(id) {
+        if (confirm('هل أنت متأكد من مسح هذا العميل نهائياً من الدفتر؟')) {
+            customers = customers.filter(c => c.id !== id);
+            saveAndRefresh();
+        }
+    }
+
+    function saveAndRefresh() {
+        localStorage.setItem('my_debts_data', JSON.stringify(customers));
+        renderDashboard();
+    }
+
+    function renderDashboard() {
+        const listDiv = document.getElementById('customers-list');
+        const alertsList = document.getElementById('alerts-list');
+        const alertsPanel = document.getElementById('alerts-panel');
+        
+        listDiv.innerHTML = '';
+        alertsList.innerHTML = '';
+        
+        let totalDebtsSum = 0;
+        let totalCollectedSum = 0;
+        
+        // الحصول على اليوم الحالي الفعلي في مصر
+        const todayDate = new Date();
+        const currentDayName = daysOfWeek[todayDate.getDay()];
+
+        let hasAlerts = false;
+
+        customers.forEach(cust => {
+            totalDebtsSum += cust.remainingDebt;
+            totalCollectedSum += cust.collectedAmount;
+
+            // التحقق من موعد الدفعة اليوم
+            if (cust.collectionDay === currentDayName && cust.remainingInstallments > 0) {
+                hasAlerts = true;
+                alertsList.innerHTML += `<div class="alert-item">العميل <strong>${cust.name}</strong> مستحق عليه دفعة بقيمة <strong>${cust.installmentValue} ج.م</strong> اليوم (${cust.collectionDay})</div>`;
+            }
+
+            // بناء عنصر العميل في الكشف
+            listDiv.innerHTML += `
+                <div class="customer-item" style="border-right-color: ${cust.remainingDebt === 0 ? '#27ae60' : '#3498db'}">
+                    <div class="customer-header">
+                        <span>${cust.name}</span>
+                        <span class="badge">${cust.remainingDebt === 0 ? 'تم السداد بالكامل' : 'نشط'}</span>
+                    </div>
+                    <div class="customer-body">
+                        <div class="info-block">الدين المتبقي: <strong>${Math.round(cust.remainingDebt)} ج.م</strong></div>
+                        <div class="info-block">ما تم تحصيله: <strong style="color: #27ae60;">${Math.round(cust.collectedAmount)} ج.م</strong></div>
+                        <div class="info-block">قيمة الدفعة: <strong>${cust.installmentValue} ج.م</strong></div>
+                        <div class="info-block">الدفعات المتبقية: <strong style="color: #e67e22;">${cust.remainingInstallments} من ${cust.totalInstallments}</strong></div>
+                        <div class="info-block" style="width: 100%;">يوم التحصيل: <strong style="color: #2c3e50;">كل يوم ${cust.collectionDay}</strong></div>
+                    </div>
+                    <div class="customer-actions">
+                        ${cust.remainingDebt > 0 ? `<button class="btn btn-success" onclick="collectInstallment(${cust.id})">✔ تحصيل دفعة أسبوعية</button>` : ''}
+                        <button class="btn btn-danger" onclick="deleteCustomer(${cust.id})">🗑 مسح</button>
+                    </div>
+                </div>
+            `;
+        });
+
+        // تحديث لوحة الإحصائيات العامة
+        document.getElementById('total-debts').innerText = Math.round(totalDebtsSum) + ' ج.م';
+        document.getElementById('total-collected').innerText = Math.round(totalCollectedSum) + ' ج.م';
+
+        // إظهار أو إخفاء لوحة التنبيهات
+        alertsPanel.style.display = hasAlerts ? 'block' : 'none';
+    }
+
+    // تشغيل العرض التلقائي فور فتح البرنامج
+    renderDashboard();
+</script>
+
+</body>
+</html>
