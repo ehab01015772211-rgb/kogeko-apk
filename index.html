@@ -9,6 +9,7 @@
             --primary: #1a365d;
             --success: #28a745;
             --danger: #dc3545;
+            --warning: #ffc107;
             --light: #f8f9fa;
         }
         body {
@@ -109,13 +110,33 @@
             font-size: 15px;
             margin-bottom: 12px;
         }
+        
+        /* صناديق العمليات الجديدة */
+        .action-box {
+            background: #f8f9fa;
+            border: 1px dashed #cbd5e1;
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 8px;
+        }
+        .action-title {
+            font-size: 13px;
+            font-weight: bold;
+            color: #475569;
+            margin-bottom: 6px;
+        }
         .pay-box {
             display: flex;
             gap: 8px;
-            margin-top: 10px;
+            margin-bottom: 5px;
         }
-        .pay-box input { width: 65%; padding: 8px; }
-        .pay-box button { width: 35%; margin: 0; padding: 8px; background-color: var(--primary); }
+        .pay-box input { width: 65%; padding: 6px; font-size: 14px; }
+        .pay-box button { width: 35%; margin: 0; padding: 6px; font-size: 14px; color: white; }
+        
+        .btn-pay { background-color: var(--primary); }
+        .btn-invoice { background-color: #e67e22; }
+        .btn-return { background-color: #6c757d; }
+
         .btn-delete {
             background-color: var(--danger);
             padding: 6px;
@@ -180,14 +201,12 @@
 
     <div class="table-section">
         <h3>كشف حساب العملاء الحاليين</h3>
-        <div id="customersList">
-            </div>
+        <div id="customersList"></div>
     </div>
 </div>
 
 <script>
-    // الحاوية المحدثة لعدم حدوث تضارب والحفظ الآمن للدفع اليدوي
-    let customers = JSON.parse(localStorage.getItem('microbus_debts_v3')) || [];
+    let customers = JSON.parse(localStorage.getItem('microbus_debts_v4')) || [];
 
     function updateUI() {
         const listContainer = document.getElementById('customersList');
@@ -201,6 +220,10 @@
         }
 
         customers.forEach((customer, index) => {
+            // لمنع المشاكل، التأكد من أن كل عميل عنده الخانات الجديدة
+            if (customer.totalInvoices === undefined) customer.totalInvoices = 0;
+            if (customer.totalReturns === undefined) customer.totalReturns = 0;
+
             totalRemainingSum += customer.remainingAmount;
             totalPaidSum += customer.paidAmount;
 
@@ -211,15 +234,32 @@
                         <span style="font-size:13px; color:#777;">يوم التحصيل: ${customer.day}</span>
                     </div>
                     <div class="customer-details">
-                        <div><b>إجمالي الدين:</b> ${customer.totalAmount} ج.م</div>
+                        <div><b>الدين الأول:</b> ${customer.totalAmount} ج.م</div>
                         <div><b>عدد الدفعات:</b> ${customer.installments}</div>
+                        <div style="color:#e67e22"><b>إجمالي الفواتير (+):</b> ${customer.totalInvoices} ج.م</div>
+                        <div style="color:#6c757d"><b>إجمالي المرتجع (-):</b> ${customer.totalReturns} ج.م</div>
                         <div style="color:var(--success)"><b>ما تم تحصيله:</b> ${customer.paidAmount} ج.م</div>
-                        <div style="color:var(--danger)"><b>المبلغ المتبقي:</b> ${customer.remainingAmount} ج.m</div>
+                        <div style="color:var(--danger)"><b>المبلغ المتبقي الحالي:</b> ${customer.remainingAmount} ج.م</div>
                     </div>
                     
-                    <div class="pay-box">
-                        <input type="number" id="pay-input-${index}" placeholder="اكتب قيمة الدفعة يدويًا">
-                        <button onclick="collectManual(${index})">خصم</button>
+                    <div class="action-box">
+                        <div class="action-title">تحصيل دفعة نقدية:</div>
+                        <div class="pay-box">
+                            <input type="number" id="pay-input-${index}" placeholder="اكتب قيمة الدفعة كاش">
+                            <button class="btn-pay" onclick="collectManual(${index})">خصم نقدية</button>
+                        </div>
+
+                        <div class="action-title">إضافة فاتورة جديدة على الحساب:</div>
+                        <div class="pay-box">
+                            <input type="number" id="invoice-input-${index}" placeholder="قيمة البضاعة الجديدة">
+                            <button class="btn-invoice" onclick="addInvoice(${index})">+ فاتورة</button>
+                        </div>
+
+                        <div class="action-title">إدخال مرتجع بضاعة (يخصم من الدين):</div>
+                        <div class="pay-box">
+                            <input type="number" id="return-input-${index}" placeholder="قيمة البضاعة المرتجعة">
+                            <button class="btn-return" onclick="addReturn(${index})">- مرتجع</button>
+                        </div>
                     </div>
                     
                     <button class="btn-delete" onclick="deleteCustomer(${index})">حذف العميل</button>
@@ -230,7 +270,7 @@
         document.getElementById('totalRemaining').innerText = totalRemainingSum + ' ج.م';
         document.getElementById('totalPaid').innerText = totalPaidSum + ' ج.م';
 
-        localStorage.setItem('microbus_debts_v3', JSON.stringify(customers));
+        localStorage.setItem('microbus_debts_v4', JSON.stringify(customers));
     }
 
     function addCustomer() {
@@ -252,6 +292,8 @@
             name: name,
             totalAmount: totalAmount,
             paidAmount: 0,
+            totalInvoices: 0,
+            totalReturns: 0,
             remainingAmount: totalAmount,
             installments: installments || 'غير محدد',
             day: daySelect.value
@@ -265,7 +307,7 @@
         instInput.value = '';
     }
 
-    // دالة خصم المبلغ اليدوي اللى بتكتبه بنفسك
+    // دالة تحصيل النقدية (المسدد)
     function collectManual(index) {
         const payInput = document.getElementById(`pay-input-${index}`);
         const amountToSubtract = parseFloat(payInput.value);
@@ -280,12 +322,50 @@
             return;
         }
 
-        // الحسبة اليدوية الجديدة للخصم الفوري
         customers[index].paidAmount += amountToSubtract;
         customers[index].remainingAmount -= amountToSubtract;
 
         updateUI();
-        alert('تم خصم الدفعة بنجاح وتحديث الحساب المتبقي!');
+        alert('تم تسجيل الدفعة النقدية بنجاح!');
+    }
+
+    // دالة إضافة فاتورة جديدة (تزود المديونية)
+    function addInvoice(index) {
+        const invoiceInput = document.getElementById(`invoice-input-${index}`);
+        const invoiceAmount = parseFloat(invoiceInput.value);
+
+        if (isNaN(invoiceAmount) || invoiceAmount <= 0) {
+            alert('برجاء كتابة قيمة فاتورة صحيحة!');
+            return;
+        }
+
+        customers[index].totalInvoices += invoiceAmount;
+        customers[index].remainingAmount += invoiceAmount; // الفاتورة بتزود الدين المتبقي
+
+        updateUI();
+        alert('تمت إضافة الفاتورة الجديدة لحساب العميل بنجاح!');
+    }
+
+    // دالة إضافة مرتجع (تخصم من المديونية)
+    function addReturn(index) {
+        const returnInput = document.getElementById(`return-input-${index}`);
+        const returnAmount = parseFloat(returnInput.value);
+
+        if (isNaN(returnAmount) || returnAmount <= 0) {
+            alert('برجاء كتابة قيمة مرتجع صحيحة!');
+            return;
+        }
+
+        if (returnAmount > customers[index].remainingAmount) {
+            alert('قيمة المرتجع أكبر من المديونية المتبقية على العميل!');
+            return;
+        }
+
+        customers[index].totalReturns += returnAmount;
+        customers[index].remainingAmount -= returnAmount; // المرتجع بيخصم ويقلل الدين المتبقي
+
+        updateUI();
+        alert('تم تسجيل المرتجع وخصمه من حساب العميل بنجاح!');
     }
 
     function deleteCustomer(index) {
